@@ -798,150 +798,150 @@ class EBSPFile(EBSDPatternFile):
           loc02N = np.fromfile(f, dtype=np.uint64, count=np.int64((loc0)/8+0.001))
 
 
-      if self.version <=4:
-        loc1 = np.int64((loc0-memoffset)/8+0.001)
+        if self.version <=4:
+          loc1 = np.int64((loc0-memoffset)/8+0.001)
 
-        counter = 0
-        while loc1 != counter:
-          if loc02N[counter] != 0:  # a non-stored pattern? Crazy.
-            loc_i = np.int64((loc02N[counter]-memoffset)/8)
-            loc1 = min([loc1, loc_i])
-          counter += 1
+          counter = 0
+          while loc1 != counter:
+            if loc02N[counter] != 0:  # a non-stored pattern? Crazy.
+              loc_i = np.int64((loc02N[counter]-memoffset)/8)
+              loc1 = min([loc1, loc_i])
+            counter += 1
 
 
-        self.nPatterns = np.int64((counter))
-      elif self.version >= 5:
-        f.seek(loc02N[0], 0)
+          self.nPatterns = np.int64((counter))
+        elif self.version >= 5:
+          f.seek(loc02N[0], 0)
+          patdata = np.fromfile(f, dtype=np.uint32, count=per_pat_header)
+          if patdata[0] == 1:
+            print("Sorry, compressed EBSP files are not supported")
+            return None
+          patternW = np.int64(patdata[-2])
+          patternH = np.int64(patdata[-3])
+          magic_indx = patternH + (patternW << 32)
+          wh = np.nonzero(loc02N == magic_indx)
+          self.nPatterns = wh[0].min()
+
+
+
+        if self.version == 0:
+          f.seek(0)
+        if self.version >=1.0:
+          f.seek(8)
+        if self.version >= 4:
+          f.seek(1,1)
+
+
+
+        self.filePos = np.fromfile(f, dtype=np.uint64, count=self.nPatterns)
+
+        # going to assume that all patterns are the same as the first pattern the file.
+        f.seek(self.filePos[0])
+        #patdata = np.fromfile(f, dtype=np.uint32, count=4)
+        #patdata0 = np.fromfile(f, dtype=np.uint8, count=1)
+
+        #patdata = np.fromfile(f, dtype=np.uint32, count=4)
+
         patdata = np.fromfile(f, dtype=np.uint32, count=per_pat_header)
+
         if patdata[0] == 1:
           print("Sorry, compressed EBSP files are not supported")
           return None
-        patternW = np.int64(patdata[-2])
-        patternH = np.int64(patdata[-3])
-        magic_indx = patternH + (patternW << 32)
-        wh = np.nonzero(loc02N == magic_indx)
-        self.nPatterns = wh[0].min()
+
+        #print(loc0, patdata)
+        #f.seek(self.filePos[2])
+        #print(np.fromfile(f, dtype=np.uint32, count=4))
+        #print(np.fromfile(f, dtype=np.uint32, count=8))
+        #print(np.fromfile(f, dtype=np.uint32, count=1))
+
+        self.patternW = np.uint32(patdata[-2])
+        self.patternH = np.uint32(patdata[-3])
+        nbytespat = patdata[-1]
+
+
+        #if self.version == 1:
+        bitdepth = nbytespat / (self.patternW * self.patternH) * 8
+        #elif self.version >= 2:
+        #bitdepth = nbytespat
+
+        if bitdepth == 8:
+          self.filedatatype = np.uint8
+        if bitdepth == 16:
+          self.filedatatype = np.uint16
+        if bitdepth == 32:
+          self.filedatatype = np.uint32
+
+
+        #self.nPatterns = int(
+        #                (Path(self.filepath).expanduser().stat().st_size - int(8)) /
+        #                        (24 + 18 +
+        #                         int(self.patternW) * int(self.patternH) * int(self.filedatatype(0).nbytes)))
+
+        #print(self.nPatterns)
 
 
 
-      if self.version == 0:
-        f.seek(0)
-      if self.version >=1.0:
-        f.seek(8)
-      if self.version >= 4:
-        f.seek(1,1)
-
-
-
-      self.filePos = np.fromfile(f, dtype=np.uint64, count=self.nPatterns)
-
-      # going to assume that all patterns are the same as the first pattern the file.
-      f.seek(self.filePos[0])
-      #patdata = np.fromfile(f, dtype=np.uint32, count=4)
-      #patdata0 = np.fromfile(f, dtype=np.uint8, count=1)
-
-      #patdata = np.fromfile(f, dtype=np.uint32, count=4)
-
-      patdata = np.fromfile(f, dtype=np.uint32, count=per_pat_header)
-
-      if patdata[0] == 1:
-        print("Sorry, compressed EBSP files are not supported")
-        return None
-
-      #print(loc0, patdata)
-      #f.seek(self.filePos[2])
-      #print(np.fromfile(f, dtype=np.uint32, count=4))
-      #print(np.fromfile(f, dtype=np.uint32, count=8))
-      #print(np.fromfile(f, dtype=np.uint32, count=1))
-
-      self.patternW = np.uint32(patdata[-2])
-      self.patternH = np.uint32(patdata[-3])
-      nbytespat = patdata[-1]
-
-
-      #if self.version == 1:
-      bitdepth = nbytespat / (self.patternW * self.patternH) * 8
-      #elif self.version >= 2:
-      #bitdepth = nbytespat
-
-      if bitdepth == 8:
-        self.filedatatype = np.uint8
-      if bitdepth == 16:
-        self.filedatatype = np.uint16
-      if bitdepth == 32:
-        self.filedatatype = np.uint32
-
-
-      #self.nPatterns = int(
-      #                (Path(self.filepath).expanduser().stat().st_size - int(8)) /
-      #                        (24 + 18 +
-      #                         int(self.patternW) * int(self.patternH) * int(self.filedatatype(0).nbytes)))
-
-      #print(self.nPatterns)
-
-
-
-      xall = np.zeros(self.nPatterns, dtype=np.float64)
-      yall = np.zeros(self.nPatterns, dtype=np.float64)
-      self.hasxypos = False
-      if self.version != 0:
-        if self.version ==1:
-          footoffset = 0
-          self.hasxypos = True
-        else:
-          loc0 = np.min(self.filePos[self.filePos > 0])
-          f.seek(np.int64(loc0 + 4*per_pat_header + nbytespat))
-          havepos = np.fromfile(f, dtype=np.uint8, count=1)
-          if havepos > 0:
-            footoffset = 1
+        xall = np.zeros(self.nPatterns, dtype=np.float64)
+        yall = np.zeros(self.nPatterns, dtype=np.float64)
+        self.hasxypos = False
+        if self.version != 0:
+          if self.version ==1:
+            footoffset = 0
             self.hasxypos = True
+          else:
+            loc0 = np.min(self.filePos[self.filePos > 0])
+            f.seek(np.int64(loc0 + 4*per_pat_header + nbytespat))
+            havepos = np.fromfile(f, dtype=np.uint8, count=1)
+            if havepos > 0:
+              footoffset = 1
+              self.hasxypos = True
 
-      if self.hasxypos == False:
-        self.xStep = 1.0
-        self.yStep = 1.0
-        self.nCols = 1
-        self.nRows = self.nPatterns
-      else:
-        for i in range(self.nPatterns):
-          if self.filePos[i] > 0:
-            f.seek(np.int64(self.filePos[i] + 4*per_pat_header + nbytespat + footoffset))
-
-            x1 = np.fromfile(f, dtype=np.float64, count=1)
-            #print(x1, i)
-            xall[i] = x1
-            f.seek(footoffset, 1)
-            yall[i] = np.fromfile(f, dtype=np.float64, count=1)
-
-
-        self.xStep = xall[1] - xall[0]
-        if self.xStep > 1e-6:
-          ncol = (xall.max() - xall.min()) / self.xStep
-          ncol = np.round(ncol+1)
+        if self.hasxypos == False:
+          self.xStep = 1.0
+          self.yStep = 1.0
+          self.nCols = 1
+          self.nRows = self.nPatterns
         else:
-          ncol = 1
+          for i in range(self.nPatterns):
+            if self.filePos[i] > 0:
+              f.seek(np.int64(self.filePos[i] + 4*per_pat_header + nbytespat + footoffset))
 
-        self.nCols = np.uint64(ncol)
+              x1 = np.fromfile(f, dtype=np.float64, count=1)
+              #print(x1, i)
+              xall[i] = x1[0]
+              f.seek(footoffset, 1)
+              yall[i] = np.fromfile(f, dtype=np.float64, count=1)[0]
 
 
-        self.yStep = np.abs(yall[0] - yall[self.nCols])
+          self.xStep = xall[1] - xall[0]
+          if self.xStep > 1e-6:
+            ncol = (xall.max() - xall.min()) / self.xStep
+            ncol = np.round(ncol+1)
+          else:
+            ncol = 1
 
-        if self.yStep > 1e-6:
-          nrow = (yall.max() - yall.min()) / self.yStep
-          nrow = np.round(nrow+1)
-          self.nRows = np.int64(nrow)
-        else:
-          self.nRows = np.int64(self.nPatterns/self.nCols+0.001)
+          self.nCols = np.uint64(ncol)
 
-      if self.xStep is None:
-        self.xStep = 1.0
-      if self.yStep is None:
-        self.yStep = 1.0
-      if self.nCols is None:
-        self.nCols = np.uint64(1)
-      if self.nCols == 0:
-        self.nCols = np.uint64(1)
-      if self.nRows is None:
-        self.nRows = np.uint64(np.floor(self.nPatterns / self.nCols))
+
+          self.yStep = np.abs(yall[0] - yall[self.nCols])
+
+          if self.yStep > 1e-6:
+            nrow = (yall.max() - yall.min()) / self.yStep
+            nrow = np.round(nrow+1)
+            self.nRows = np.int64(nrow)
+          else:
+            self.nRows = np.int64(self.nPatterns/self.nCols+0.001)
+
+        if self.xStep is None:
+          self.xStep = 1.0
+        if self.yStep is None:
+          self.yStep = 1.0
+        if self.nCols is None:
+          self.nCols = np.uint64(1)
+        if self.nCols == 0:
+          self.nCols = np.uint64(1)
+        if self.nRows is None:
+          self.nRows = np.uint64(np.floor(self.nPatterns / self.nCols))
     except:
       print("File Not Found:", str(Path(self.filepath)))
       return -1
@@ -974,9 +974,9 @@ class EBSPFile(EBSDPatternFile):
             readpats[ii, :] = np.fromfile(f, dtype=typeread, count=np.int64(nPerPat))
             if readxypos == True:
               f.seek(xyoffset, 1)
-              xyloc[ii, 0] = np.fromfile(f, dtype=np.float64, count=1)
+              xyloc[ii, 0] = np.fromfile(f, dtype=np.float64, count=1)[0]
               f.seek(xyoffset, 1)
-              xyloc[ii, 1] = np.fromfile(f, dtype=np.float64, count=1)
+              xyloc[ii, 1] = np.fromfile(f, dtype=np.float64, count=1)[0]
 
         readpats = readpats.reshape(nPatToRead, self.patternH, self.patternW)
     except:
@@ -1271,7 +1271,7 @@ class TFPatFile(EBSDPatternFile):
       with open(path.with_suffix('.ebsd'), 'rb') as f:
         f.seek(-45, 2)
         step = np.fromfile(f, dtype=np.float64, count=1)
-        if (step > 0) and (step < 2000): # reason here is pretty broad.
+        if (step.size > 0) and (step[0] > 0) and (step[0] < 2000): # reason here is pretty broad.
           self.xStep = step[0]
           self.yStep = step[0]
     except:

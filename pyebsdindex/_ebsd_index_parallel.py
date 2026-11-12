@@ -331,7 +331,7 @@ def index_pats_distributed(
         gpuratio = (12, ngpu*4)
         gpucycletimeout = 100
         if (platform.system()) == ('Darwin'):
-            pucycletimeout = 2000
+            gpucycletimeout = 2000
             gpuratio = (4, ngpu*4)#(12, ngpu*6)
         #ngpupro = min(max(gpuratio), 12)  # number of processes that will serve data to the gpu
         ngpupro = min(max(gpuratio), 12)
