@@ -331,7 +331,7 @@ def index_pats_distributed(
         gpuratio = (12, ngpu*4)
         gpucycletimeout = 100
         if (platform.system()) == ('Darwin'):
-            pucycletimeout = 2000
+            gpucycletimeout = 2000
             gpuratio = (4, ngpu*4)#(12, ngpu*6)
         #ngpupro = min(max(gpuratio), 12)  # number of processes that will serve data to the gpu
         ngpupro = min(max(gpuratio), 12)
@@ -479,7 +479,8 @@ def index_pats_distributed(
             # These actors are read/write, thus can initialize the GPU queues
             #GPUWorker.options(num_cpus=ncpugpu_per_wrker, num_gpus=0).remote(
             GPUWorker.options(num_cpus=ncpugpu_per_wrker, num_gpus=ngpu_per_wrker).remote(
-                actorid=i, clparammodule=clparamfunction, gpu_id=gpu_id, cudavis=cudagpuvis
+                actorid=i, clparammodule=clparamfunction, gpu_id=gpu_id, cudavis=cudagpuvis,
+                indexer=remote_indexer,
             )
         )
         gjob = gpujobs.pop(0)
@@ -487,7 +488,7 @@ def index_pats_distributed(
             gputask.append(
                 gpuworkers[i].findbands.remote(gjob,
                                                pats=None,
-                                               indexer=remote_indexer,
+                                               #indexer=remote_indexer,
                                                PC = PCpat[gjob.pstart:gjob.pend, :]
                                                )
             )
@@ -495,7 +496,7 @@ def index_pats_distributed(
             gputask.append(
                 gpuworkers[i].findbands.remote(gjob,
                                                pats=pats[gjob.pstart:gjob.pend, :, :],
-                                               indexer=remote_indexer,
+                                               #indexer=remote_indexer,
                                                PC=PCpat[gjob.pstart:gjob.pend, :]
                                                )
             )
@@ -518,9 +519,10 @@ def index_pats_distributed(
             i = len(cpuworkers)
             cpuworkers.append(  # make a new Ray Actor that can call the indexer defined in shared memory.
                 # These actors are read/write, thus can initialize the GPU queues
-                CPUWorker.options(num_cpus=ncpucpu_per_worker).remote(i))
+                CPUWorker.options(num_cpus=ncpucpu_per_worker).remote(i, indexer = remote_indexer)
+                )
                 #CPUWorker.options(num_cpus=1.0, num_gpus=0).remote(i))
-            cputask.append(cpuworkers[i].indexpoles.remote(None, None, None,indexer=remote_indexer))
+            cputask.append(cpuworkers[i].indexpoles.remote(None, None, None))#indexer=remote_indexer))
             ctaskindex.append(None)
             #cpu_launched += 1
         #print(len(cpuworkers))
@@ -565,14 +567,14 @@ def index_pats_distributed(
                             gputask[jid] = gpuworkers[jid].findbands.remote(gjob,
                                     pats=None,
                                     PC=PCpat[gjob.pstart:gjob.pend, :],
-                                    indexer=remote_indexer
+                                    #indexer=remote_indexer
 
                             )
                         else:
                             gputask[jid] = gpuworkers[jid].findbands.remote(gjob,
                                 pats=pats[gjob.pstart:gjob.pend, :, :],
                                 PC=PCpat[gjob.pstart:gjob.pend, :],
-                                indexer=remote_indexer,
+                                #indexer=remote_indexer,
                            )
                         gtaskindex[jid] = gjob
                         ngpusubmit += 1
@@ -605,7 +607,8 @@ def index_pats_distributed(
                                 # These actors are read/write, thus can initialize the GPU queues
                                 #GPUWorker.options(num_cpus=ncpugpu_per_wrker, num_gpus=0).remote(
                                 GPUWorker.options(num_cpus=ncpugpu_per_wrker, num_gpus=ngpu_per_wrker).remote(
-                                    actorid=0, clparammodule=clparamfunction, gpu_id=gpu_id, cudavis=cudagpuvis
+                                    actorid=0, clparammodule=clparamfunction, gpu_id=gpu_id, cudavis=cudagpuvis,
+                                    indexer=remote_indexer,
                                 )
                             )
                             gjob = gpujobs.pop(0)
@@ -614,7 +617,7 @@ def index_pats_distributed(
                                     gpuworkers[0].findbands.remote(gjob,
                                         pats=None,
                                         PC=PCpat[gjob.pstart:gjob.pend, :],
-                                        indexer=remote_indexer
+                                        #indexer=remote_indexer
                                     )
                                 )
                             else:
@@ -622,7 +625,7 @@ def index_pats_distributed(
                                     gpuworkers[0].findbands.remote(gjob,
                                        pats=pats[gjob.pstart:gjob.pend, :, :],
                                        PC=PCpat[gjob.pstart:gjob.pend, :],
-                                       indexer=remote_indexer,
+                                       #indexer=remote_indexer,
                                     )
                                 )
                             gtaskindex.append(gjob)
@@ -647,14 +650,15 @@ def index_pats_distributed(
                         # These actors are read/write, thus can initialize the GPU queues
                         #GPUWorker.options(num_cpus=ncpugpu_per_wrker, num_gpus=0).remote(
                         GPUWorker.options(num_cpus=ncpugpu_per_wrker, num_gpus=ngpu_per_wrker).remote(
-                            actorid=0, clparammodule=clparamfunction, gpu_id=gpu_id, cudavis=cudagpuvis
+                            actorid=0, clparammodule=clparamfunction, gpu_id=gpu_id, cudavis=cudagpuvis,
+                            indexer=remote_indexer,
                         )
                     )
                     if inputmode == "filemode":
                         gputask.append(
                             gpuworkers[0].findbands.remote(gjob,
                                                            pats=None,
-                                                           indexer=remote_indexer,
+                                                           #indexer=remote_indexer,
                                                            PC = PCpat[gjob.pstart:gjob.pend, :],
                                                            )
                         )
@@ -663,7 +667,7 @@ def index_pats_distributed(
                             gpuworkers[0].findbands.remote(gjob,
                                                            pats=pats[gjob.pstart:gjob.pend, :, :],
                                                            PC=PCpat[gjob.pstart:gjob.pend, :],
-                                                           indexer=remote_indexer,
+                                                           #indexer=remote_indexer,
                                                            )
                         )
                     gtaskindex.append(gjob)
@@ -723,7 +727,7 @@ def index_pats_distributed(
                             if cjob is not None:
                                 banddata = banddataout[cjob.pstart - patstart: cjob.pend - patstart, :]
                                 bandnorm = bandnormsout[cjob.pstart - patstart: cjob.pend - patstart, :, :]
-                                cputask[jid] = cpuworkers[jid].indexpoles.remote(cjob,banddata, bandnorm, indexer=remote_indexer)
+                                cputask[jid] = cpuworkers[jid].indexpoles.remote(cjob,banddata, bandnorm)#, indexer=remote_indexer)
                                 ctaskindex[jid] = cjob
                             else:
                                 cputask[jid] = cpuworkers[jid].indexpoles.remote(None, None, None)
@@ -752,7 +756,8 @@ def index_pats_distributed(
                         if len(cpuworkers) == 0:
                             cpuworkers.append(  # make a new Ray Actor that can call the indexer defined in shared memory.
                                 # These actors are read/write, thus can initialize the GPU queues
-                                CPUWorker.options(num_cpus=1, num_gpus=0).remote(0))
+                                CPUWorker.options(num_cpus=1, num_gpus=0).remote(0, indexer=remote_indexer)
+                                )
                             cputask.append(cpuworkers[0].indexpoles.remote(None, None, None))
                             ctaskindex.append(None)
                     else:
@@ -839,7 +844,7 @@ def __optimizegpuchunk__(indexer, ngpupro, gpu_id, clparam):
 
 @ray.remote(num_cpus=1, num_gpus=1)
 class GPUWorker:
-    def __init__(self, actorid=0, clparammodule=None, gpu_id=None, cudavis = '0'):
+    def __init__(self, actorid=0, clparammodule=None, gpu_id=None, cudavis = '0', indexer=None):
         #del os.environ['CUDA_VISIBLE_DEVICES']
         # sys.path.append(path.dirname(path.dirname(__file__)))  # do this to help Ray find the program files
         # import openclparam # do this to help Ray find the program files
@@ -878,7 +883,9 @@ class GPUWorker:
             except:
                 self.openCLParams = None
 
-    def findbands(self, gpujob, pats=None, xyloc=None, PC = None, indexer=None):
+        self.indexer = indexer
+
+    def findbands(self, gpujob, pats=None, xyloc=None, PC = None):#, indexer=None):
 
         if gpujob is None:
             #time.sleep(0.001)
@@ -888,12 +895,12 @@ class GPUWorker:
             gpujob._starttime()
             #time.sleep(random.uniform(0, 1.0))
             if PC is None:
-                PC = indexer.PC
+                PC = self.indexer.PC
 
             if self.openCLParams is not None:
                 self.openCLParams.get_queue()
 
-            pats, xyloc = indexer._getpats(
+            pats, xyloc = self.indexer._getpats(
                 patsin=pats,
                 patstart=gpujob.pstart,
                 npats=gpujob.npat,
@@ -901,7 +908,7 @@ class GPUWorker:
 
             npoints = pats.shape[0]
 
-            banddata, bandnorm = indexer._detectbands(pats, PC,
+            banddata, bandnorm = self.indexer._detectbands(pats, PC,
                                                    xyloc=xyloc,
                                                    clparams=self.openCLParams,
                                                    chunksize=-1)
@@ -935,10 +942,12 @@ class GPUWorker:
 
 @ray.remote(num_cpus=1, num_gpus=0)
 class CPUWorker:
-    def __init__(self, actorid=0):
+    def __init__(self, actorid=0, indexer=None):
         self.actorID = actorid
 
-    def indexpoles(self, cpujob, banddata, bandnorm, indexer=None):
+        self.indexer = indexer
+
+    def indexpoles(self, cpujob, banddata, bandnorm):#, indexer=None):
         if cpujob is None:
             time.sleep(0.01)
             return 'Bored', (None, None, None)
@@ -947,7 +956,7 @@ class CPUWorker:
 
             cpujob._starttime()
 
-            indxData, banddata = indexer._indexbandsphase(banddata, bandnorm, verbose=0)
+            indxData, banddata = self.indexer._indexbandsphase(banddata, bandnorm, verbose=0)
 
             cpujob._endtime()
             return "Done", (indxData,banddata, cpujob)
