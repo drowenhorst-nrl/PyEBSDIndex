@@ -42,13 +42,13 @@ tempdir = tempdir.joinpath('.pyebsdindex').joinpath('numbacache')
 Path(tempdir).mkdir(parents=True, exist_ok=True)
 os.environ["NUMBA_CACHE_DIR"] = str(tempdir)+str(os.sep)
 
-import rotlib
+from pyebsdindex import rotlib
 
 def misorientcubic_quick(q1,q2):
   '''Misorientation between two cubic crystals using the quaternion trick from Sutton and Buluffi'''
 
   type = np.dtype('float32')
-  if (q1.dtype is np.dtype('float64')) or (q2.dtype is np.dtype('float64')):
+  if (q1.dtype == np.float64) or (q2.dtype == np.float64):
     type = np.dtype('float64')
 
   shape1 = q1.shape
@@ -76,7 +76,7 @@ def misorientcubic_quicknb(q1In,q2In):
   n = max(n1,n2)
   q12 = np.zeros((n,4), dtype = q1In.dtype)
 
-  sqrt2 = np.float32(np.sqrt(2))#.astype(q1In.dtype)
+  sqrt2 = q1In.dtype.type(np.sqrt(2.0))
   qAB = np.zeros((4), dtype=q1In.dtype)
   qAB_t1 = np.zeros((4), dtype = q1In.dtype)
   qAB_t2 = np.zeros((4), dtype=q1In.dtype)

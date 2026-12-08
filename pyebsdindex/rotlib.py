@@ -217,7 +217,7 @@ def om2euL(om, p=P):
       eu[i,2] = np.arctan2(om[i,0,2] * zeta,om[i,1,2] * zeta)
     else:
       if ((np.abs(om[i,2,2] - 1.0)) < eps):
-        eu[i,0] = np.arctan2(om[i,0,1],om[i,0,0])
+        eu[i,0] = -np.arctan2(om[i,0,1],om[i,0,0])
         eu[i,1] = 0.0
         eu[i,2] = 0.0
       else:
@@ -788,10 +788,10 @@ def qu2roL(quIn,p=P):
       for j in range(3):
         mag += qu[i,j + 1] ** 2
       if mag < eps:
-        ro[0] = 0.0
-        ro[1] = 0.0
-        ro[2] = -pf
-        ro[3] = 0.0
+        ro[i,0] = 0.0
+        ro[i,1] = 0.0
+        ro[i,2] = -pf
+        ro[i,3] = 0.0
       else:
         mag = 1.0 / np.sqrt(mag)
         q0 = qu[i,0]
