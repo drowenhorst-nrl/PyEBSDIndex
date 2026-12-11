@@ -49,6 +49,8 @@ else:
 
 os.environ["GRPC_VERBOSITY"] = "ERROR"
 os.environ["RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO"] = "0"
+os.environ["RAY_AUTH_MODE"]="disabled"
+
 
 RAYIPADDRESS = '127.0.0.1'
 #RAYIPADDRESS = '0.0.0.0'
