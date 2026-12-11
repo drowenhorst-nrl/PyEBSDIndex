@@ -391,7 +391,8 @@ def index_pats_distributed(
         runtime_env={"env_vars":
                       {"PYTHONPATH": os.path.dirname(os.path.dirname(__file__)),
                        "CUDA_VISIBLE_DEVICES": cudagpuvis,
-                       "RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO":'0'
+                       "RAY_ACCEL_ENV_VAR_OVERRIDE_ON_ZERO":'0',
+                       "RAY_AUTH_MODE":"disabled",
                       }},
         logging_level=logging.WARNING, log_to_driver=False,
     )  # Supress INFO messages from ray.
@@ -855,6 +856,7 @@ class GPUWorker:
         # self.rate = None
         self.cudavis = cudavis
         os.environ["CUDA_VISIBLE_DEVICES"] = cudavis
+        os.environ["RAY_AUTH_MODE"]="disabled"
         self.actorID = actorid
         self.openCLParams = None
         self.useGPU = False
@@ -944,7 +946,7 @@ class GPUWorker:
 class CPUWorker:
     def __init__(self, actorid=0, indexer=None):
         self.actorID = actorid
-
+        os.environ["RAY_AUTH_MODE"] = "disabled"
         self.indexer = indexer
 
     def indexpoles(self, cpujob, banddata, bandnorm):#, indexer=None):
