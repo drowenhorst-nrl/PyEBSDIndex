@@ -90,6 +90,7 @@ jobs:
           RAY_NUM_CPUS: ${{ runner.os == 'macOS' && '2' || '' }}
           RAY_OBJECT_STORE_MEMORY: ${{ runner.os == 'macOS' && '300000000' || '' }}
           RAY_ENABLE_MEMORY_MONITOR: ${{ runner.os == 'macOS' && '0' || '' }}
+          RAY_AUTH_MODE: "disabled"
 
           NUMBA_NUM_THREADS: "2"
           OMP_NUM_THREADS: "2"
