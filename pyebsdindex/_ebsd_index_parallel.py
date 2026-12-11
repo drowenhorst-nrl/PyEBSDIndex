@@ -387,7 +387,7 @@ def index_pats_distributed(
         num_cpus=min(int(np.round(os.cpu_count())), int(ncpuwrker+ngpuwrker) ),
         num_gpus=ngpu,
         object_store_memory= object_store_size,
-        _node_ip_address=RAYIPADDRESS, #"0.0.0.0",
+        #_node_ip_address=RAYIPADDRESS, #"0.0.0.0",
         runtime_env={"env_vars":
                       {"PYTHONPATH": os.path.dirname(os.path.dirname(__file__)),
                        "CUDA_VISIBLE_DEVICES": cudagpuvis,
